@@ -1,0 +1,12 @@
+# Whatnot Click and Paste
+
+A free tap-to-copy tool for live-stream chat. Keep lists of messages you send often, tap one to copy it, then paste it into your chat.
+
+**Open it:** https://yankneck696.github.io/whatnot-click-and-paste/
+
+- Works in any browser on Windows, Mac, Android and iPhone.
+- Install it as an app: Chrome/Edge install icon in the address bar, Android ⋮ → Install app, iPhone Share → Add to Home Screen.
+- Works offline once installed.
+- Your lists are stored only in your own browser. Nothing is sent anywhere.
+
+A free, independent tool. Not made by, affiliated with, or endorsed by Whatnot.

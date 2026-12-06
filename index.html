@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whatnot Click and Paste</title>
+<meta name="theme-color" content="#ff4f00">
+<meta name="description" content="Free tap-to-copy lists for your Whatnot chat.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Click &amp; Paste">
+<style>
+/* VOICE: quick, calm utility you use mid-stream with one thumb
+   IDEA: a stack of cue cards / a tally counter at a sales table
+   PICTURE: the list itself - big tappable rows that flash orange when copied
+   COLOUR and TYPE: aluminium ground, black ink, orange pointer; Geist
+   LAYOUT: list picker on top, lines filling the screen, editor tucked behind a button */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1f2124);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d3d5d9,#2d3034);--acc:#ff4f00;--acc-ink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,.row:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(16px,4vw,32px) max(4vw,14px) 96px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:32px;line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--acc);font-weight:600}
+.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+select{flex:1 1 200px;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.btn{height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.warn{color:#d33a00}
+.opts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin:-4px 0 14px}
+.opts label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--acc)}
+</style>
+<header>
+  <div>
+    <h1>Whatnot Click &amp; <b>Paste</b></h1>
+    <p class="sub">Tap a line, switch to your Whatnot chat, paste. Free to use.</p>
+  </div>
+</header>
+<div class="bar">
+  <select id="pick" aria-label="Choose a list"></select>
+  <button class="btn pri" id="editBtn">Edit list</button>
+  <button class="btn" id="newBtn">New list</button>
+</div>
+<div class="opts">
+  <label><input type="checkbox" id="optNum" checked> Remove leading numbers (1. 2) 3:)</label>
+  <label><input type="checkbox" id="optBig"> Bigger text</label>
+</div>
+
+<style>
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer;transition:background .25s,border-color .25s,transform .08s}
+.row:active{transform:scale(.99)}
+.n{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600;text-align:center}
+.t{overflow-wrap:anywhere;font-size:17px}
+body.big .t{font-size:21px}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.row.done{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.row.done .n,.row.done .tag{color:var(--acc-ink)}
+.row.used .tag::before{content:"✓ "}
+.empty{padding:28px 18px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);text-align:center}
+.note{font-size:13px;color:var(--mute);margin:10px 2px 0}
+</style>
+<ul class="list" id="list" aria-live="polite"></ul>
+<p class="note" id="sampleNote" hidden>This is a sample list to show how it works. Tap <b>Edit list</b> to put in your own lines.</p>
+
+<style>
+.ed{display:none;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ed.on{display:block}
+.ed h2{font-size:20px;margin:0 0 10px;font-weight:600}
+.ed label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.ed input[type=text],.ed textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.ed textarea{min-height:240px;resize:vertical;line-height:1.5}
+.ed .bar{margin:12px 0 0}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ask{display:none;margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#fff1ea,#2a1a12);font-size:15px}
+.ask.on{display:block}
+</style>
+<section class="ed" id="ed" aria-label="Edit list">
+  <h2 id="edTitle">Edit list</h2>
+  <label for="edName">List name</label>
+  <input type="text" id="edName" maxlength="60">
+  <label for="edText">One line per message. Blank lines are skipped.</label>
+  <textarea id="edText" spellcheck="true"></textarea>
+  <div class="bar">
+    <button class="btn pri" id="saveBtn">Save</button>
+    <span class="btn file">Load a .txt file<input type="file" id="fileIn" accept=".txt,text/plain"></span>
+    <button class="btn" id="cancelBtn">Cancel</button>
+    <button class="btn warn" id="delBtn">Delete list</button>
+  </div>
+  <div class="ask" id="ask">Delete this list for good?
+    <div class="bar"><button class="btn warn" id="delYes">Yes, delete</button><button class="btn" id="delNo">Keep it</button></div>
+  </div>
+</section>
+
+<style>
+.help{margin-top:28px;color:var(--mute);font-size:14px}
+.help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:500}
+.help p{margin:6px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:500;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<details class="help">
+  <summary>Install it as an app</summary>
+  <p><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.</p>
+  <p><b>Android (Chrome):</b> tap the ⋮ menu, then Add to Home screen.</p>
+  <p><b>Windows / Mac (Chrome or Edge):</b> click the install icon at the right of the address bar. Or keep this page in a narrow window beside the stream. Click a line, click the chat box, press Ctrl+V.</p>
+  <p>Your lists are saved in this browser on this device only. To move a list to another device, copy its text from Edit list and paste it in there.</p>
+</details>
+<p class="note" style="margin-top:18px">A free, independent tool. Not made by, affiliated with, or endorsed by Whatnot.</p>
+<div class="toast" id="toast" role="status"></div>
+
+</div>
+
+<script>
+{
+const KEY='tapToCopy.v1';
+const sample={id:'s1',name:'Sample: stream lines',sample:true,text:'1. Welcome in! Hit follow so you don\'t miss the next drop\n2. Everything ships within 2 business days\n3. Bundle 3 items and shipping is free\n4. Thanks for the buy! Packing it up now\n5. Questions? Drop them in chat and I\'ll answer between items'};
+let store={lists:[sample],cur:'s1',num:true,big:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.lists)&&s.lists.length)store=Object.assign(store,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const $=id=>document.getElementById(id);
+const pick=$('pick'),list=$('list'),ed=$('ed'),toastEl=$('toast');
+let editing=null,used=new Set(),tt;
+
+const cur=()=>store.lists.find(l=>l.id===store.cur)||store.lists[0];
+const lines=l=>l.text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>store.num?s.replace(/^\d+[.):]\s*/,''):s);
+
+function renderPick(){
+  pick.innerHTML='';
+  for(const l of store.lists){const o=document.createElement('option');o.value=l.id;o.textContent=l.name||'Untitled';pick.appendChild(o)}
+  pick.value=cur().id;
+}
+function renderList(){
+  const l=cur();list.innerHTML='';
+  const ls=lines(l);
+  $('sampleNote').hidden=!l.sample;
+  if(!ls.length){const e=document.createElement('li');e.className='empty';e.textContent='This list is empty. Tap Edit list to add lines, or load a .txt file.';list.appendChild(e);return}
+  ls.forEach((t,i)=>{
+    const li=document.createElement('li');
+    const b=document.createElement('button');b.className='row'+(used.has(l.id+':'+i)?' used':'');b.type='button';
+    const n=document.createElement('span');n.className='n';n.textContent=i+1;
+    const s=document.createElement('span');s.className='t';s.textContent=t;
+    const g=document.createElement('span');g.className='tag';g.textContent='Copy';
+    b.append(n,s,g);b.addEventListener('click',()=>copy(t,b,g,l.id+':'+i));
+    li.appendChild(b);list.appendChild(li);
+  });
+}
+function fallbackCopy(t){
+  const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  a.remove();return ok;
+}
+async function copy(t,b,g,key){
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){ok=fallbackCopy(t)}
+  if(!ok){toast('Copy was blocked. Press and hold the line to select it instead.');return}
+  used.add(key);
+  list.querySelectorAll('.row.done').forEach(r=>{r.classList.remove('done');r.querySelector('.tag').textContent='Copy'});
+  b.classList.add('done','used');g.textContent='Copied';
+  toast('Copied — now paste it in your chat');
+  clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('done');g.textContent='Copy'},1600);
+}
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)}
+
+function openEd(l,isNew){
+  editing={id:l.id,isNew};
+  $('edTitle').textContent=isNew?'New list':'Edit list';
+  $('edName').value=l.sample?'My lines':l.name;
+  $('edText').value=l.text;
+  $('delBtn').hidden=isNew;$('ask').classList.remove('on');
+  ed.classList.add('on');ed.scrollIntoView({behavior:'smooth',block:'start'});$('edText').focus({preventScroll:true});
+}
+function closeEd(){ed.classList.remove('on');editing=null}
+
+pick.addEventListener('change',()=>{store.cur=pick.value;save();closeEd();renderList()});
+$('editBtn').addEventListener('click',()=>openEd(cur(),false));
+$('newBtn').addEventListener('click',()=>openEd({id:'l'+Date.now(),name:'New list',text:''},true));
+$('cancelBtn').addEventListener('click',closeEd);
+$('saveBtn').addEventListener('click',()=>{
+  if(!editing)return;
+  const name=$('edName').value.trim()||'Untitled',text=$('edText').value;
+  if(editing.isNew){store.lists.push({id:editing.id,name,text})}
+  else{const l=store.lists.find(x=>x.id===editing.id);if(l){l.name=name;l.text=text;delete l.sample}}
+  store.cur=editing.id;save();closeEd();renderPick();renderList();toast('List saved');
+});
+$('fileIn').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{$('edText').value=String(r.result);const nm=$('edName');if(!nm.value||nm.value==='New list'||nm.value==='My lines')nm.value=f.name.replace(/\.txt$/i,'');toast('File loaded — tap Save')};
+  r.readAsText(f);e.target.value='';
+});
+$('delBtn').addEventListener('click',()=>$('ask').classList.add('on'));
+$('delNo').addEventListener('click',()=>$('ask').classList.remove('on'));
+$('delYes').addEventListener('click',()=>{
+  store.lists=store.lists.filter(l=>l.id!==editing.id);
+  if(!store.lists.length)store.lists=[{id:'l'+Date.now(),name:'My lines',text:''}];
+  store.cur=store.lists[0].id;save();closeEd();renderPick();renderList();toast('List deleted');
+});
+$('optNum').checked=store.num;$('optBig').checked=store.big;document.body.classList.toggle('big',store.big);
+$('optNum').addEventListener('change',e=>{store.num=e.target.checked;save();renderList()});
+$('optBig').addEventListener('change',e=>{store.big=e.target.checked;document.body.classList.toggle('big',store.big);save()});
+
+renderPick();renderList();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
