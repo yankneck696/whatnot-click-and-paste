@@ -115,6 +115,21 @@ body.big .t{font-size:21px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:500;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
+<style>
+.bk{margin-top:28px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.bk h2{font-size:18px;margin:0 0 4px;font-weight:600}
+.bk p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.bk .bar{margin:0}
+</style>
+<section class="bk" aria-label="Back up and restore">
+  <h2>Back up &amp; restore</h2>
+  <p>Save all your lists to one file. Restore it later, or on another phone or PC, to get them back.</p>
+  <div class="bar">
+    <button class="btn pri" id="bkBtn">Back up all lists</button>
+    <span class="btn file">Restore from backup<input type="file" id="rsIn" accept=".json,application/json"></span>
+  </div>
+</section>
+
 <details class="help">
   <summary>Install it as an app</summary>
   <p><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.</p>
@@ -216,6 +231,42 @@ $('delYes').addEventListener('click',()=>{
 $('optNum').checked=store.num;$('optBig').checked=store.big;document.body.classList.toggle('big',store.big);
 $('optNum').addEventListener('change',e=>{store.num=e.target.checked;save();renderList()});
 $('optBig').addEventListener('change',e=>{store.big=e.target.checked;document.body.classList.toggle('big',store.big);save()});
+
+$('bkBtn').addEventListener('click',()=>{
+  const data=JSON.stringify({app:'whatnot-click-and-paste',version:1,saved:new Date().toLocaleString(),lists:store.lists.filter(l=>!l.sample)},null,2);
+  const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const name='click-and-paste-backup-'+stamp+'.json';
+  try{
+    const file=new File([data],name,{type:'application/json'});
+    if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'Click and Paste backup'}).then(()=>toast('Backup saved')).catch(()=>{});return;
+    }
+  }catch(e){}
+  const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast('Backup saved to your Downloads');
+});
+$('rsIn').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let got;
+    try{got=JSON.parse(String(r.result))}catch(err){toast('That file is not a Click and Paste backup');return}
+    const ls=got&&Array.isArray(got.lists)?got.lists.filter(l=>l&&typeof l.text==='string'):null;
+    if(!ls||!ls.length){toast('No lists found in that backup');return}
+    store.lists=store.lists.filter(l=>!l.sample);
+    let added=0,updated=0;
+    for(const l of ls){
+      const item={id:String(l.id||('l'+Date.now()+Math.random().toString(36).slice(2,6))),name:String(l.name||'Untitled').slice(0,60),text:l.text};
+      const i=store.lists.findIndex(x=>x.id===item.id);
+      if(i>=0){store.lists[i]=item;updated++}else{store.lists.push(item);added++}
+    }
+    store.cur=store.lists[0].id;save();closeEd();renderPick();renderList();
+    toast('Restored: '+added+' added, '+updated+' updated');
+  };
+  r.readAsText(f);e.target.value='';
+});
 
 renderPick();renderList();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}

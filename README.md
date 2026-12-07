@@ -8,5 +8,6 @@ A free tap-to-copy tool for live-stream chat. Keep lists of messages you send of
 - Install it as an app: Chrome/Edge install icon in the address bar, Android Chrome ⋮ → Install app (or Add to phone), iPhone Share → Add to Home Screen.
 - Works offline once installed.
 - Your lists are stored only in your own browser. Nothing is sent anywhere.
+- Back up & restore: save all your lists to one file and load them on another device.
 
 A free, independent tool. Not made by, affiliated with, or endorsed by Whatnot.
