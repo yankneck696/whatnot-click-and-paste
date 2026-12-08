@@ -120,6 +120,8 @@ body.big .t{font-size:21px}
 .bk h2{font-size:18px;margin:0 0 4px;font-weight:600}
 .bk p{margin:0 0 10px;color:var(--mute);font-size:14px}
 .bk .bar{margin:0}
+.auto{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.auto.on #autoStatus{color:var(--ink)}
 </style>
 <section class="bk" aria-label="Back up and restore">
   <h2>Back up &amp; restore</h2>
@@ -127,6 +129,15 @@ body.big .t{font-size:21px}
   <div class="bar">
     <button class="btn pri" id="bkBtn">Back up all lists</button>
     <span class="btn file">Restore from backup<input type="file" id="rsIn" accept=".json,application/json"></span>
+  </div>
+  <div class="auto" id="autoBox" hidden>
+    <h2>Auto-save to a folder</h2>
+    <p id="autoStatus">Pick a folder (for example one on your Desktop). Every change to your lists is saved there as click-and-paste-lists.json.</p>
+    <div class="bar">
+      <button class="btn pri" id="autoPick">Choose folder</button>
+      <button class="btn" id="autoReconnect" hidden>Reconnect folder</button>
+      <button class="btn" id="autoStop" hidden>Stop auto-save</button>
+    </div>
   </div>
 </section>
 
@@ -148,7 +159,8 @@ const KEY='tapToCopy.v1';
 const sample={id:'s1',name:'Sample: stream lines',sample:true,text:'1. Welcome in! Hit follow so you don\'t miss the next drop\n2. Everything ships within 2 business days\n3. Bundle 3 items and shipping is free\n4. Thanks for the buy! Packing it up now\n5. Questions? Drop them in chat and I\'ll answer between items'};
 let store={lists:[sample],cur:'s1',num:true,big:false};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.lists)&&s.lists.length)store=Object.assign(store,s)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+let dirHandle=null,dirOk=false,autoTimer=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){};if(dirHandle&&dirOk){clearTimeout(autoTimer);autoTimer=setTimeout(()=>writeAuto(),400)}};
 const $=id=>document.getElementById(id);
 const pick=$('pick'),list=$('list'),ed=$('ed'),toastEl=$('toast');
 let editing=null,used=new Set(),tt;
@@ -232,10 +244,36 @@ $('optNum').checked=store.num;$('optBig').checked=store.big;document.body.classL
 $('optNum').addEventListener('change',e=>{store.num=e.target.checked;save();renderList()});
 $('optBig').addEventListener('change',e=>{store.big=e.target.checked;document.body.classList.toggle('big',store.big);save()});
 
-$('bkBtn').addEventListener('click',()=>{
-  const data=JSON.stringify({app:'whatnot-click-and-paste',version:1,saved:new Date().toLocaleString(),lists:store.lists.filter(l=>!l.sample)},null,2);
+const backupJSON=()=>JSON.stringify({app:'whatnot-click-and-paste',version:1,saved:new Date().toLocaleString(),lists:store.lists.filter(l=>!l.sample)},null,2);
+const desktopOK=!!(window.showSaveFilePicker&&window.showDirectoryPicker&&!/iPhone|iPad|Android/i.test(navigator.userAgent));
+const jsonType=[{description:'Click and Paste backup',accept:{'application/json':['.json']}}];
+
+function mergeLists(got){
+  const ls=got&&Array.isArray(got.lists)?got.lists.filter(l=>l&&typeof l.text==='string'):null;
+  if(!ls||!ls.length)return null;
+  store.lists=store.lists.filter(l=>!l.sample);
+  let added=0,updated=0;
+  for(const l of ls){
+    const item={id:String(l.id||('l'+Date.now()+Math.random().toString(36).slice(2,6))),name:String(l.name||'Untitled').slice(0,60),text:l.text};
+    const i=store.lists.findIndex(x=>x.id===item.id);
+    if(i>=0){store.lists[i]=item;updated++}else{store.lists.push(item);added++}
+  }
+  if(!store.lists.find(l=>l.id===store.cur))store.cur=store.lists[0].id;
+  save();closeEd();renderPick();renderList();
+  return {added,updated};
+}
+
+$('bkBtn').addEventListener('click',async()=>{
+  const data=backupJSON();
   const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const name='click-and-paste-backup-'+stamp+'.json';
+  if(desktopOK){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:name,startIn:'desktop',id:'wcp-backup',types:jsonType});
+      const w=await h.createWritable();await w.write(data);await w.close();
+      toast('Backup saved: '+h.name);return;
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
   try{
     const file=new File([data],name,{type:'application/json'});
     if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
@@ -253,20 +291,63 @@ $('rsIn').addEventListener('change',e=>{
   r.onload=()=>{
     let got;
     try{got=JSON.parse(String(r.result))}catch(err){toast('That file is not a Click and Paste backup');return}
-    const ls=got&&Array.isArray(got.lists)?got.lists.filter(l=>l&&typeof l.text==='string'):null;
-    if(!ls||!ls.length){toast('No lists found in that backup');return}
-    store.lists=store.lists.filter(l=>!l.sample);
-    let added=0,updated=0;
-    for(const l of ls){
-      const item={id:String(l.id||('l'+Date.now()+Math.random().toString(36).slice(2,6))),name:String(l.name||'Untitled').slice(0,60),text:l.text};
-      const i=store.lists.findIndex(x=>x.id===item.id);
-      if(i>=0){store.lists[i]=item;updated++}else{store.lists.push(item);added++}
-    }
-    store.cur=store.lists[0].id;save();closeEd();renderPick();renderList();
-    toast('Restored: '+added+' added, '+updated+' updated');
+    const res=mergeLists(got);
+    toast(res?'Restored: '+res.added+' added, '+res.updated+' updated':'No lists found in that backup');
   };
   r.readAsText(f);e.target.value='';
 });
+
+/* ---- Auto-save to a folder (Chrome / Edge on a computer) ---- */
+const AUTO_FILE='click-and-paste-lists.json';
+function idb(op,val){return new Promise(res=>{try{
+  const r=indexedDB.open('wcp',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{try{const st=r.result.transaction('kv',op==='get'?'readonly':'readwrite').objectStore('kv');
+    const q=op==='get'?st.get('dir'):op==='del'?st.delete('dir'):st.put(val,'dir');
+    q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}};
+  r.onerror=()=>res(null);
+}catch(e){res(null)}})}
+function autoUI(){
+  const box=$('autoBox'),st=$('autoStatus');
+  box.classList.toggle('on',!!(dirHandle&&dirOk));
+  $('autoPick').textContent=dirHandle?'Change folder':'Choose folder';
+  $('autoReconnect').hidden=!(dirHandle&&!dirOk);
+  $('autoStop').hidden=!dirHandle;
+  if(dirHandle&&dirOk)st.textContent='On: every change is saved to '+AUTO_FILE+' in your "'+dirHandle.name+'" folder.';
+  else if(dirHandle)st.textContent='Paused: your browser needs permission again for the "'+dirHandle.name+'" folder. Click Reconnect folder.';
+  else st.textContent='Pick a folder (for example one on your Desktop). Every change to your lists is saved there as '+AUTO_FILE+'.';
+}
+async function writeAuto(){
+  if(!dirHandle||!dirOk)return;
+  try{const fh=await dirHandle.getFileHandle(AUTO_FILE,{create:true});const w=await fh.createWritable();await w.write(backupJSON());await w.close()}
+  catch(e){dirOk=false;autoUI()}
+}
+async function loadFromFolder(){
+  try{const fh=await dirHandle.getFileHandle(AUTO_FILE);const f=await fh.getFile();const got=JSON.parse(await f.text());return mergeLists(got)}
+  catch(e){return null}
+}
+async function connect(h){
+  dirHandle=h;dirOk=true;await idb('put',h);
+  const res=await loadFromFolder();
+  await writeAuto();autoUI();
+  toast(res?'Folder connected. Loaded '+(res.added+res.updated)+' list(s) from it':'Auto-save is on for "'+h.name+'"');
+}
+if(desktopOK){
+  $('autoBox').hidden=false;
+  $('autoPick').addEventListener('click',async()=>{
+    try{const h=await window.showDirectoryPicker({id:'wcp-folder',mode:'readwrite',startIn:'desktop'});await connect(h)}
+    catch(e){if(!(e&&e.name==='AbortError'))toast('Could not use that folder')}
+  });
+  $('autoReconnect').addEventListener('click',async()=>{
+    try{if(await dirHandle.requestPermission({mode:'readwrite'})==='granted')await connect(dirHandle);else toast('Permission not given')}catch(e){toast('Could not reconnect. Choose the folder again.')}
+  });
+  $('autoStop').addEventListener('click',async()=>{dirHandle=null;dirOk=false;await idb('del');autoUI();toast('Auto-save stopped. Your lists are still saved in the app.')});
+  idb('get').then(async h=>{
+    if(h&&h.queryPermission){dirHandle=h;try{dirOk=(await h.queryPermission({mode:'readwrite'}))==='granted'}catch(e){dirOk=false}}
+    if(dirOk&&!store.lists.some(l=>!l.sample)){const res=await loadFromFolder();if(res)toast('Loaded your lists from the "'+h.name+'" folder')}
+    autoUI();
+  });
+}
 
 renderPick();renderList();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
