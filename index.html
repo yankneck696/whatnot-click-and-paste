@@ -36,6 +36,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
 h1{font-size:32px;line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--acc);font-weight:600}
 .sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.count{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.count::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 select{flex:1 1 200px;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
 .btn{height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
@@ -49,6 +51,7 @@ select{flex:1 1 200px;height:46px;padding:0 12px;border:1px solid var(--line);bo
   <div>
     <h1>Whatnot Click &amp; <b>Paste</b></h1>
     <p class="sub">Tap a line, switch to your Whatnot chat, paste. Free to use.</p>
+    <p class="count" id="count" hidden></p>
   </div>
   <button class="btn" id="helpBtn" aria-haspopup="dialog">? Help</button>
 </header>
@@ -240,7 +243,8 @@ dialog.hd::backdrop{background:rgba(0,0,0,.45)}
 
     <details><summary>Where your lists are saved &amp; privacy</summary>
       <ul>
-        <li>Lists are saved in this browser on this device (and in your auto-save folder, if you set one). Nothing is sent to any server. No account, no tracking.</li>
+        <li>Lists are saved in this browser on this device (and in your auto-save folder, if you set one). Your lists are never sent anywhere. No account, no ads.</li>
+        <li>The device counter at the top works by sending one anonymous "new device" signal the first time the app opens on a phone or PC. It is a random code, not linked to you, and contains no names, lists or personal details.</li>
         <li>Each browser and device keeps its own lists. Lists made in Chrome don't show in Edge, and phone lists don't show on your PC. Use <b>Back up &amp; restore</b> to move them.</li>
         <li>Lists are erased if you clear the browser's site data or cookies, or if you use a private/incognito window. Keep a backup or use folder auto-save.</li>
       </ul>
@@ -472,6 +476,22 @@ $('helpBtn2').addEventListener('click',openHelp);
 $('helpClose').addEventListener('click',()=>helpDlg.close());
 helpDlg.addEventListener('click',e=>{if(e.target===helpDlg)helpDlg.close()});
 if(location.hash==='#help')openHelp();
+
+/* ---- Anonymous device counter (each device counted once) ---- */
+(async()=>{
+  const API='https://whatnot-click-and-paste.netlify.app/api/count',el=$('count');
+  let n=null;
+  try{
+    if(!localStorage.getItem('wcp.counted')){
+      let id=localStorage.getItem('wcp.device');
+      if(!/^[a-f0-9]{32}$/.test(id||'')){id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('wcp.device',id)}
+      const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+      if(r.ok){n=(await r.json()).devices;localStorage.setItem('wcp.counted','1')}
+    }
+    if(n==null){const r=await fetch(API);if(r.ok)n=(await r.json()).devices}
+  }catch(e){}
+  if(typeof n==='number'&&n>0){el.textContent='Used on '+n.toLocaleString()+' device'+(n===1?'':'s');el.hidden=false}
+})();
 
 renderPick();renderList();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
