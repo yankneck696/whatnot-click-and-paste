@@ -47,4 +47,3 @@ export async function handle(req, store) {
 
 export default async (req) => handle(req, getStore({ name: "counter", consistency: "strong" }));
 
-export const config = { path: "/api/count" };
