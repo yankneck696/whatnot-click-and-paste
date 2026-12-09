@@ -32,7 +32,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 <div class="wrap">
 
 <style>
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 h1{font-size:32px;line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--acc);font-weight:600}
 .sub{color:var(--mute);margin:4px 0 0;font-size:15px}
@@ -50,6 +50,7 @@ select{flex:1 1 200px;height:46px;padding:0 12px;border:1px solid var(--line);bo
     <h1>Whatnot Click &amp; <b>Paste</b></h1>
     <p class="sub">Tap a line, switch to your Whatnot chat, paste. Free to use.</p>
   </div>
+  <button class="btn" id="helpBtn" aria-haspopup="dialog">? Help</button>
 </header>
 <div class="bar">
   <select id="pick" aria-label="Choose a list"></select>
@@ -141,13 +142,128 @@ body.big .t{font-size:21px}
   </div>
 </section>
 
-<details class="help">
-  <summary>Install it as an app</summary>
-  <p><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.</p>
-  <p><b>Android (Chrome):</b> tap the ⋮ menu, then <b>Install app</b>. On some phones it is called Add to phone or Add to Home screen. If you opened the link from Gmail, first tap ⋮ and choose Open in Chrome.</p>
-  <p><b>Windows / Mac (Chrome or Edge):</b> click the install icon at the right of the address bar. Or keep this page in a narrow window beside the stream. Click a line, click the chat box, press Ctrl+V.</p>
-  <p>Your lists are saved in this browser on this device only. To move a list to another device, copy its text from Edit list and paste it in there.</p>
-</details>
+<p class="help"><button class="linkbtn" id="helpBtn2">Help &amp; full instructions</button></p>
+
+<style>
+.linkbtn{background:none;border:0;padding:10px 0;min-height:44px;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+dialog.hd{width:min(720px,100vw);max-width:100vw;max-height:100dvh;margin:auto;padding:0;border:0;border-radius:16px;background:var(--bg);color:var(--ink)}
+@media(max-width:600px){dialog.hd{border-radius:0;height:100dvh}}
+dialog.hd::backdrop{background:rgba(0,0,0,.45)}
+.hd-top{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+.hd-top h2{margin:0;font-size:22px;font-weight:600}
+.hd-body{padding:8px 18px 28px}
+.hd-body details{border-bottom:1px solid var(--line)}
+.hd-body summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-weight:600;font-size:17px}
+.hd-body summary::marker{color:var(--acc)}
+.hd-body ol,.hd-body ul{margin:0 0 14px;padding-left:22px}
+.hd-body li{margin:4px 0}
+.hd-body p{margin:0 0 12px}
+.hd-body h3{font-size:15px;margin:12px 0 4px}
+.hd-body kbd{font:inherit;font-size:14px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--card)}
+.hd-intro{color:var(--mute);margin:8px 0 6px}
+</style>
+<dialog class="hd" id="help" aria-labelledby="helpTitle">
+  <div class="hd-top"><h2 id="helpTitle">Help &amp; instructions</h2><button class="btn" id="helpClose">Close</button></div>
+  <div class="hd-body">
+    <p class="hd-intro">Tap a section to open it.</p>
+
+    <details open><summary>Quick start</summary>
+      <ol>
+        <li>Tap <b>New list</b>, give it a name (for example the name of your show), type one message per line, and tap <b>Save</b>.</li>
+        <li>During your stream, tap a line. It turns orange and says <b>Copied</b>.</li>
+        <li>Go to the Whatnot chat box and paste it (see <b>Pasting into Whatnot chat</b> below).</li>
+      </ol>
+      <p>Lines you have already used get a ✓ so you can keep track.</p>
+    </details>
+
+    <details><summary>Making and editing lists</summary>
+      <h3>New list</h3>
+      <ol><li>Tap <b>New list</b>.</li><li>Type a name.</li><li>Type or paste your messages, one per line. Blank lines are skipped.</li><li>Tap <b>Save</b>.</li></ol>
+      <h3>Load a Notepad (.txt) file</h3>
+      <ol><li>Tap <b>New list</b> (or <b>Edit list</b> to replace a list).</li><li>Tap <b>Load a .txt file</b> and pick the file.</li><li>Check the lines, then tap <b>Save</b>.</li></ol>
+      <h3>Switch, change or delete a list</h3>
+      <ul>
+        <li>Pick a list in the <b>dropdown</b> at the top. The app remembers the one you used last.</li>
+        <li>Tap <b>Edit list</b> to change its name or lines, then <b>Save</b>.</li>
+        <li>To delete it, tap <b>Edit list</b> → <b>Delete list</b> → <b>Yes, delete</b>. This can't be undone, so back up first if you might want it again.</li>
+      </ul>
+      <h3>Options</h3>
+      <ul>
+        <li><b>Remove leading numbers</b>: a line like "3. Free shipping" copies as "Free shipping". A number without a dot, bracket or colon after it (like "3 for $20") is kept.</li>
+        <li><b>Bigger text</b>: larger lines, easier to read at arm's length.</li>
+      </ul>
+    </details>
+
+    <details><summary>Pasting into Whatnot chat</summary>
+      <h3>Android</h3>
+      <ol><li>Tap a line in this app.</li><li>Switch to Whatnot (Recent apps button, or split screen).</li><li>Tap the chat box, then tap <b>Paste</b> (or long-press the box → Paste). Many keyboards also show the copied text in a clipboard bar you can tap.</li></ol>
+      <h3>iPhone</h3>
+      <ol><li>Tap a line in this app.</li><li>Switch to Whatnot (swipe along the bottom edge).</li><li>Tap the chat box, then tap it again and choose <b>Paste</b>. If iPhone asks to allow pasting, tap <b>Allow Paste</b>.</li></ol>
+      <h3>Windows / Mac</h3>
+      <ol><li>Put this app in a narrow window beside your stream.</li><li>Click a line.</li><li>Click the Whatnot chat box and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (Mac: <kbd>⌘</kbd>+<kbd>V</kbd>), then <kbd>Enter</kbd>.</li></ol>
+      <p>Phones and browsers don't allow a website to paste into another app by itself, so the paste step is always yours. On Windows, the separate <b>PasteLines</b> program can paste with one click or an F-key.</p>
+    </details>
+
+    <details><summary>Install it as an app</summary>
+      <p>Installing is optional. It adds an icon, opens full-screen and works without internet.</p>
+      <h3>Android (Chrome)</h3>
+      <ol><li>Open this page in <b>Chrome</b>. If you came from Gmail, tap ⋮ → <b>Open in Chrome</b> first.</li><li>Tap ⋮ (top right).</li><li>Tap <b>Install app</b> (on some phones: <b>Add to phone</b> or <b>Add to Home screen</b>).</li></ol>
+      <p>Samsung Internet: ☰ → <b>Add page to</b> → <b>Home screen</b>.</p>
+      <h3>iPhone / iPad (Safari)</h3>
+      <ol><li>Open this page in <b>Safari</b>.</li><li>Tap <b>Share</b> (square with an arrow).</li><li>Tap <b>Add to Home Screen</b> → <b>Add</b>.</li></ol>
+      <p>On iPhone, the home-screen app and the Safari tab keep separate lists. Use one or the other.</p>
+      <h3>Windows / Mac (Chrome or Edge)</h3>
+      <ol><li>Click the install icon at the right end of the address bar (a small screen with a down arrow), then <b>Install</b>.</li><li>Or: Chrome ⋮ → <b>Cast, save and share</b> → <b>Install page as app</b>. Edge ⋯ → <b>Apps</b> → <b>Install this site as an app</b>.</li></ol>
+      <p>No install option? It's probably installed already. Search "Click &amp; Paste" in the Start menu.</p>
+    </details>
+
+    <details><summary>Back up &amp; restore</summary>
+      <h3>Back up</h3>
+      <ol><li>Tap <b>Back up all lists</b>.</li><li>On a computer, choose where to save the file (it starts on your Desktop). On a phone, choose Save to Files, Drive, or email it to yourself.</li></ol>
+      <p>The file is named like <i>click-and-paste-backup-2026-12-09.json</i>.</p>
+      <h3>Restore</h3>
+      <ol><li>Tap <b>Restore from backup</b> and pick the backup file.</li><li>Lists from the backup are added. A list with the same name and ID is replaced. Your other lists are kept.</li></ol>
+      <h3>Move lists to another phone or PC</h3>
+      <ol><li>Back up on the first device.</li><li>Send the file to the other device (email, Drive, USB).</li><li>Open the app there and tap <b>Restore from backup</b>.</li></ol>
+    </details>
+
+    <details><summary>Auto-save to a folder (computers)</summary>
+      <p>Works in Chrome and Edge on Windows or Mac. Your lists are kept in a folder you pick, for example on your Desktop, as well as in the app.</p>
+      <ol><li>Make a folder, e.g. <b>Desktop → Click and Paste</b>.</li><li>In the app, under <b>Auto-save to a folder</b>, click <b>Choose folder</b>.</li><li>Pick the folder and click <b>Allow</b>.</li></ol>
+      <ul>
+        <li>When it says <b>On</b>, every change is saved to <i>click-and-paste-lists.json</i> in that folder.</li>
+        <li>If it says <b>Paused</b> (often after restarting the browser), click <b>Reconnect folder</b> → <b>Allow</b>. Choose <b>Allow on every visit</b> if offered.</li>
+        <li>Lost your lists, or on a new PC? Click <b>Choose folder</b> and pick the same folder. Your lists load from it.</li>
+        <li><b>Stop auto-save</b> disconnects the folder. Your lists stay in the app and the file stays in the folder.</li>
+      </ul>
+    </details>
+
+    <details><summary>Where your lists are saved &amp; privacy</summary>
+      <ul>
+        <li>Lists are saved in this browser on this device (and in your auto-save folder, if you set one). Nothing is sent to any server. No account, no tracking.</li>
+        <li>Each browser and device keeps its own lists. Lists made in Chrome don't show in Edge, and phone lists don't show on your PC. Use <b>Back up &amp; restore</b> to move them.</li>
+        <li>Lists are erased if you clear the browser's site data or cookies, or if you use a private/incognito window. Keep a backup or use folder auto-save.</li>
+      </ul>
+    </details>
+
+    <details><summary>Updates</summary>
+      <p>The app updates itself. When a new version is out, it is picked up the next time you open the app with internet. Close and reopen it once to see changes. Updates never erase your lists.</p>
+    </details>
+
+    <details><summary>Troubleshooting</summary>
+      <ul>
+        <li><b>My lists are gone.</b> Check you're on the same device, browser and web address as before, and not in a private window. Restore from a backup, or reconnect your auto-save folder.</li>
+        <li><b>Tapping a line doesn't copy.</b> Make sure the page has finished loading and try again. If your browser still blocks copying, press and hold the line's text to select and copy it.</li>
+        <li><b>Paste shows the wrong text.</b> Tap the line again (it should turn orange) right before pasting.</li>
+        <li><b>No install option.</b> Use Chrome on Android, Safari on iPhone, or Chrome/Edge on a computer. If the option is missing, it's probably already installed.</li>
+        <li><b>Folder auto-save is missing.</b> It only appears in Chrome or Edge on a computer.</li>
+        <li><b>A line starting with a number lost its number.</b> Turn off <b>Remove leading numbers</b>.</li>
+      </ul>
+    </details>
+
+    <p class="note" style="margin-top:18px">A free, independent tool. Not made by, affiliated with, or endorsed by Whatnot.</p>
+  </div>
+</dialog>
 <p class="note" style="margin-top:18px">A free, independent tool. Not made by, affiliated with, or endorsed by Whatnot.</p>
 <div class="toast" id="toast" role="status"></div>
 
@@ -348,6 +464,14 @@ if(desktopOK){
     autoUI();
   });
 }
+
+const helpDlg=$('help');
+const openHelp=()=>{try{helpDlg.showModal()}catch(e){helpDlg.setAttribute('open','')}};
+$('helpBtn').addEventListener('click',openHelp);
+$('helpBtn2').addEventListener('click',openHelp);
+$('helpClose').addEventListener('click',()=>helpDlg.close());
+helpDlg.addEventListener('click',e=>{if(e.target===helpDlg)helpDlg.close()});
+if(location.hash==='#help')openHelp();
 
 renderPick();renderList();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
