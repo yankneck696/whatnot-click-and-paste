@@ -27,6 +27,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .wrap{max-width:720px;margin:0 auto;padding:clamp(16px,4vw,32px) max(4vw,14px) 96px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>window.__bip=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;document.dispatchEvent(new Event("bip-ready"))});</script>
 </head>
 <body>
 <div class="wrap">
@@ -36,6 +37,8 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
 h1{font-size:32px;line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--acc);font-weight:600}
 .sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px}
+.btn.pri.inst{background:var(--acc);border-color:var(--acc);color:#fff}
 .count{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .count::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
@@ -53,7 +56,10 @@ select{flex:1 1 200px;height:46px;padding:0 12px;border:1px solid var(--line);bo
     <p class="sub">Tap a line, switch to your Whatnot chat, paste. Free to use.</p>
     <p class="count" id="count" hidden></p>
   </div>
-  <button class="btn" id="helpBtn" aria-haspopup="dialog">? Help</button>
+  <div class="hbtns">
+    <button class="btn pri inst" id="installBtn" hidden>Install app</button>
+    <button class="btn" id="helpBtn" aria-haspopup="dialog">? Help</button>
+  </div>
 </header>
 <div class="bar">
   <select id="pick" aria-label="Choose a list"></select>
@@ -207,7 +213,7 @@ dialog.hd::backdrop{background:rgba(0,0,0,.45)}
       <p>Phones and browsers don't allow a website to paste into another app by itself, so the paste step is always yours. On Windows, the separate <b>PasteLines</b> program can paste with one click or an F-key.</p>
     </details>
 
-    <details><summary>Install it as an app</summary>
+    <details id="helpInstall"><summary>Install it as an app</summary>
       <p>Installing is optional. It adds an icon, opens full-screen and works without internet.</p>
       <h3>Android (Chrome)</h3>
       <ol><li>Open this page in <b>Chrome</b>. If you came from Gmail, tap ⋮ → <b>Open in Chrome</b> first.</li><li>Tap ⋮ (top right).</li><li>Tap <b>Install app</b> (on some phones: <b>Add to phone</b> or <b>Add to Home screen</b>).</li></ol>
@@ -492,6 +498,25 @@ if(location.hash==='#help')openHelp();
   }catch(e){}
   if(typeof n==='number'&&n>0){el.textContent='Used on '+n.toLocaleString()+' device'+(n===1?'':'s');el.hidden=false}
 })();
+
+/* ---- Install button ---- */
+{
+  const ib=$('installBtn');
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const show=()=>{ib.hidden=standalone()||!(window.__bip||isIOS)};
+  document.addEventListener('bip-ready',show);
+  window.addEventListener('appinstalled',()=>{window.__bip=null;ib.hidden=true;toast('Installed! Look for the orange icon')});
+  ib.addEventListener('click',async()=>{
+    const ev=window.__bip;
+    if(ev){
+      try{ev.prompt();const c=await ev.userChoice;if(c&&c.outcome==='accepted'){ib.hidden=true}}catch(e){}
+      window.__bip=null;show();return;
+    }
+    openHelp();const d=$('helpInstall');if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),60)}
+  });
+  show();
+}
 
 renderPick();renderList();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
